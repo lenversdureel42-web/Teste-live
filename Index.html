@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#04061a">
+<title>Trouve le mot</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;color:#eaf6ff;font-family:system-ui,Roboto,sans-serif;touch-action:manipulation;
+ background:radial-gradient(ellipse at 50% 0%,#1b1760 0%,transparent 55%),radial-gradient(ellipse at 100% 100%,#35105e 0%,transparent 50%),#05071c}
+body:before{content:"";position:fixed;inset:-60px;background-image:linear-gradient(#2de2ff12 1px,transparent 1px),linear-gradient(90deg,#2de2ff12 1px,transparent 1px);background-size:45px 45px;animation:grille 7s linear infinite}
+@keyframes grille{to{transform:translate(45px,45px)}}
+#scene{position:fixed;left:50%;top:0;transform-origin:top center;overflow:hidden}
+#jeu,#accueil{position:absolute;inset:0;padding:36px 14px 8px;display:flex;flex-direction:column;gap:6px}
+.neon{font-weight:900;background:linear-gradient(90deg,#2de2ff,#5a7bff,#c04dff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #3fa9ff88)}
+header{display:flex;justify-content:space-between;align-items:center;user-select:none}
+#titre{font-size:31px;letter-spacing:2px;line-height:1.05}
+#numero{font-size:16px;color:#9fc4ff}
+#temps{font-size:52px;line-height:1;font-weight:900;color:#2de2ff;text-shadow:0 0 16px #2de2ff;font-variant-numeric:tabular-nums}
+#temps.urgent{color:#ff4fd8;text-shadow:0 0 16px #ff4fd8;animation:pouls 1s infinite}
+@keyframes pouls{50%{opacity:.55}}
+#barre{height:7px;border-radius:8px;background:#ffffff14;overflow:hidden;flex:none}
+#barre i{display:block;height:100%;background:linear-gradient(90deg,#c04dff,#2de2ff);box-shadow:0 0 10px #2de2ff}
+#categorie{text-align:center;font-size:22px;font-weight:800;border:2px solid #2de2ff;border-radius:12px;padding:3px;background:#0b1240cc;box-shadow:0 0 14px #2de2ff55}
+#notif{height:48px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;padding:2px 10px;font-size:16px;line-height:1.15;text-align:center;color:#9fc4ff}
+#notif.on{background:#3a1660f2;border:2px solid #c04dff;color:#fff;box-shadow:0 0 18px #c04dff99;animation:glisse .35s}
+#notif img{width:36px;height:36px;flex:none}
+@keyframes glisse{from{transform:translateY(-10px);opacity:0}}
+.bloc{background:#070b2bd9;border:1px solid #c04dff55;border-radius:14px;padding:7px 9px;overflow:hidden;flex:none}
+h2{font-size:13px;letter-spacing:2px;color:#2de2ff;margin-bottom:3px;display:flex;justify-content:space-between}
+#blocIndices{flex:1 1 0;min-height:0}
+#indices{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:start;font-size:14px;line-height:1.15}
+#indices div{padding:3px 6px;border-radius:7px;background:#101750;border-left:3px solid #2de2ff;animation:glisse .4s}
+#indices div.n2{border-color:#c04dff}#indices div.n3{border-color:#ffd45e;grid-column:span 2}
+#indices p{grid-column:span 2;color:#8f9bd0;font-size:16px;text-align:center;padding:12px}
+#blocTop{height:226px}
+#top{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,38px);grid-auto-flow:column;column-gap:8px;transition:opacity .35s}
+.rang{display:grid;grid-template-columns:24px 1fr auto;column-gap:4px;align-content:center;border-bottom:1px solid #ffffff10;min-width:0}
+.rang>b{grid-row:span 2;align-self:center;color:#c98bff;font-size:16px}
+.rang span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rang .m{font-size:13px;color:#9fc4ff;grid-column:2}
+.rang em{grid-column:3;grid-row:1/span 2;align-self:center;font-style:normal;font-weight:800;font-size:15px}
+#blocFil{height:180px}
+.prop{display:flex;align-items:center;gap:7px;height:29px;font-size:18px;white-space:nowrap}
+.prop.neuf{animation:glisse .3s}
+.prop .p{color:#8fa8ff;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.prop .m{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.prop .t{font-weight:800}
+.f{color:#7fb6ff}.ti{color:#ffd45e}.ch{color:#ff6a5e}.tr{color:#56ffb0}
+#point{position:absolute;top:12px;left:14px;width:11px;height:11px;border-radius:50%;background:#ff4f6d;box-shadow:0 0 9px currentColor;z-index:9}
+#point.ok{background:#3dff9e}#point.att{background:#ffc53d}
+#bandeTest{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:9;background:#ffc53d;color:#201500;font-weight:900;font-size:15px;padding:2px 14px;border-radius:8px;display:none;white-space:nowrap}
+.test #bandeTest{display:block}
+#roue{position:absolute;top:0;right:0;width:52px;height:42px;border:0;background:none;color:#9fc4ff;font-size:26px;opacity:.6;z-index:11}
+.spectateur #roue{opacity:0}
+#modal{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:#02030dcc}
+#modal.on{display:flex}
+#carte{width:92%;max-width:500px;padding:22px 16px;border-radius:24px;text-align:center;background:linear-gradient(160deg,#121a5c,#2b0f55);border:3px solid #2de2ff;box-shadow:0 0 30px #5a7bff;animation:pop .5s cubic-bezier(.2,1.5,.4,1);overflow-wrap:anywhere}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.grand{font-size:40px;font-weight:900;text-shadow:0 0 16px #2de2ff}
+.nom{font-size:30px;font-weight:900;color:#2de2ff;margin:6px 0}
+.mot{font-size:44px;font-weight:900;letter-spacing:3px;color:#e3b5ff;text-shadow:0 0 18px #c04dff;margin:6px 0;text-transform:uppercase}
+.info{font-size:19px;color:#c7dcff;margin-top:6px}
+.decompte{font-size:150px;font-weight:900;color:#2de2ff;text-shadow:0 0 40px #2de2ff;animation:pop .4s}
+.podium{display:flex;align-items:flex-end;gap:8px;margin:16px 0}
+.marche{flex:1;min-width:0;border-radius:12px 12px 0 0;background:linear-gradient(#5a7bff,#2b0f55);padding:8px 4px;font-size:17px;font-weight:700;animation:monte .9s backwards;overflow:hidden}
+.marche.r1{height:200px;background:linear-gradient(#ffd45e,#7a3fbf);animation-delay:.9s}.marche.r2{height:165px;animation-delay:.45s}.marche.r3{height:135px}
+.marche big{display:block;font-size:34px}
+@keyframes monte{from{height:0;opacity:0}}
+#accueil{justify-content:center;align-items:center;text-align:center;gap:26px;z-index:5;background:#05071cf2;display:none}
+#accueil.on{display:flex}
+#accueil h1{font-size:74px;line-height:1;animation:flotte 3s ease-in-out infinite}
+@keyframes flotte{50%{transform:translateY(-10px)}}
+#accueil p{font-size:23px;line-height:1.45;max-width:440px}
+.exemples{display:flex;gap:10px;font-size:20px;font-weight:800}
+.exemples span{padding:8px 14px;border-radius:12px;border:2px solid currentColor;animation:flotte 3s infinite}
+.exemples span:nth-child(2){animation-delay:.3s}.exemples span:nth-child(3){animation-delay:.6s}
+#bientot{font-size:28px;font-weight:900;color:#ff4fd8;text-shadow:0 0 14px #ff4fd8;animation:pouls 2s infinite}
+canvas{position:absolute;inset:0;pointer-events:none;z-index:7;width:100%;height:100%}
+#panneau{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;z-index:10;background:#0a0f30fc;border-top:2px solid #2de2ff;border-radius:20px 20px 0 0;padding:12px;display:none;touch-action:pan-y}
+#panneau.on{display:block}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}
+button.cmd{min-height:50px;border-radius:11px;border:1px solid #5a7bff;background:#17206a;color:#fff;font-size:17px;font-weight:700;padding:4px}
+button.fort{background:linear-gradient(90deg,#2f6bff,#9b3dff);border:0}
+button.danger{border-color:#ff4f6d;background:#4a1029}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;margin:6px 0}
+input,select{background:#050822;color:#fff;border:1px solid #5a7bff;border-radius:9px;padding:9px;font-size:17px;min-width:0}
+input[type=number]{width:100px}#pseudo,#cle{width:290px}
+details{margin:8px 0;border-top:1px solid #ffffff22;padding-top:6px}summary{font-size:19px;font-weight:700;padding:6px 0}
+.note{font-size:14px;color:#ffd27a;margin:5px 0;line-height:1.3}
+#etat,#msg,#stats{font-size:15px;color:#9fc4ff;overflow-wrap:anywhere;white-space:pre-line}
+#msg{color:#56ffb0;min-height:20px;font-weight:700}
+.cad{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;font-size:15px;margin:4px 0}
+#seulTest{display:none}.test #seulTest{display:block}
+</style>
+</head>
+<body>
+<div id="scene">
+ <div id="point"></div>
+ <div id="bandeTest">MODE TEST — données simulées</div>
+ <button id="roue" aria-label="Commandes">⚙</button>
+ <div id="jeu">
+  <header id="entete"><div><div id="titre" class="neon">TROUVE LE MOT</div><div id="numero">&nbsp;</div></div><div id="temps">3:00</div></header>
+  <div id="barre"><i></i></div>
+  <div id="categorie">Catégorie : —</div>
+  <div id="notif"></div>
+  <div class="bloc" id="blocIndices"><h2><span>INDICES POUR TOUS</span><span>🎁 offrez un cadeau</span></h2><div id="indices"></div></div>
+  <div class="bloc" id="blocTop"><h2><span id="titreTop">TOP 10 · LES PLUS PROCHES</span></h2><div id="top"></div></div>
+  <div class="bloc" id="blocFil"><h2><span>DERNIÈRES PROPOSITIONS</span><span>Écris UN mot</span></h2><div id="fil"></div></div>
+ </div>
+ <div id="accueil">
+  <h1 class="neon">TROUVE<br>LE MOT</h1>
+  <p>Un mot secret. Propose des mots dans les commentaires : plus le <b>sens</b> est proche, plus ça chauffe !</p>
+  <div class="exemples"><span class="f">🥶 FROID</span><span class="ti">🌡️ TIÈDE</span><span class="ch">🥵 CHAUD</span></div>
+  <div id="bientot">Le LIVE commence bientôt</div>
+  <button class="cmd fort" id="lancer" style="width:320px;min-height:70px;font-size:26px" disabled>Chargement…</button>
+ </div>
+ <div id="modal"><div id="carte"></div></div>
+ <canvas id="confettis"></canvas>
+ <div id="panneau">
+  <div id="msg"></div>
+  <div class="gr">
+   <button class="cmd fort" data-a="demarrer">▶ Démarrer le jeu</button>
+   <button class="cmd" data-a="passer">⏭ Passer la manche</button>
+   <button class="cmd" data-a="pause">⏸ Pause</button>
+   <button class="cmd" data-a="reprendre">⏵ Reprendre</button>
+   <button class="cmd" data-a="reveler">👁 Révéler le mot</button>
+   <button class="cmd" data-a="terminer">🏆 Terminer le LIVE</button>
+   <button class="cmd" data-a="plein">⛶ Plein écran</button>
+   <button class="cmd fort" data-a="spectateur">Mode spectateur</button>
+   <button class="cmd danger" data-a="nouveau">Nouveau LIVE (tout à zéro)</button>
+  </div>
+  <div class="note">Tablette partagée : les spectateurs voient ce panneau tant qu’il est ouvert. Pour le rouvrir : appui long (1 s) sur le titre.</div>
+  <label>Difficulté<select id="difficulte"><option value="0">Aléatoire</option><option value="1">Facile</option><option value="2">Intermédiaire</option><option value="3">Difficile</option></select></label>
+  <details><summary>Remplacer le mot secret</summary>
+   <div class="note">Attention : ce que vous tapez peut apparaître brièvement à l’écran partagé.</div>
+   <label>Mot<input type="password" id="motPerso" autocomplete="off"></label>
+   <label>Catégorie<select id="catPerso"></select></label>
+   <div class="gr"><button class="cmd fort" data-a="remplacer">Lancer avec ce mot</button></div>
+  </details>
+  <details id="dCo"><summary>Connexion TikTok</summary>
+   <div class="note">À remplir AVANT de partager l’écran.</div>
+   <label>Pseudo<input type="text" id="pseudo" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+   <label>Clé API<input type="password" id="cle" autocomplete="off"></label>
+   <div class="gr"><button class="cmd fort" data-a="connecter">Se connecter</button><button class="cmd" data-a="deconnecter">Déconnecter</button><button class="cmd danger" data-a="oublier">Effacer la clé</button></div>
+   <div id="etat">Non connecté</div>
+  </details>
+  <details><summary>Cadeaux et niveaux d’indices</summary>
+   <label>Indice moyen à partir de (pièces)<input type="number" id="seuil2" min="2" max="100000"></label>
+   <label>Gros indice à partir de (pièces)<input type="number" id="seuil3" min="3" max="100000"></label>
+   <div class="note">Les cadeaux reçus apparaissent ci-dessous : vous pouvez forcer le niveau de chacun.</div>
+   <div id="listeCadeaux"></div>
+   <div class="gr"><button class="cmd" data-a="rapport">Télécharger le rapport cadeaux</button></div>
+  </details>
+  <details><summary>Mode test</summary>
+   <div class="note">Les vraies statistiques sont mises de côté. Les commentaires et cadeaux réels sont IGNORÉS tant que le test est actif.</div>
+   <div class="gr"><button class="cmd fort" data-a="modeTest">Activer / quitter le test</button></div>
+   <div id="seulTest">
+    <div class="gr">
+     <button class="cmd" data-s="froid">Proposition froide</button><button class="cmd" data-s="tiede">Proposition tiède</button>
+     <button class="cmd" data-s="chaud">Proposition chaude</button><button class="cmd" data-s="foule">30 joueurs</button>
+     <button class="cmd" data-s="rafale">Rafale de 500</button><button class="cmd" data-s="bon">Bonne réponse</button>
+     <button class="cmd" data-s="duo">2 gagnants simultanés</button><button class="cmd" data-s="g1">Petit cadeau</button>
+     <button class="cmd" data-s="g2">Cadeau moyen</button><button class="cmd" data-s="g3">Gros cadeau</button>
+     <button class="cmd" data-s="serie">Série de 5 + 3 cadeaux</button><button class="cmd" data-s="fin">Aller à 2 min 50</button>
+     <button class="cmd danger" data-a="razTest">Réinitialiser le test</button>
+    </div>
+   </div>
+  </details>
+  <details id="dStats"><summary>Statistiques</summary><div id="stats"></div></details>
+  <div class="note">Sens des mots : frWac (J.-P. Fauconnier, CC BY) · Lexique 3 et Wiktionnaire (CC BY-SA) · Synopedia (CC BY-SA).</div>
+ </div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function el(tag, classe, texte) { const n = document.createElement(tag); if (classe) n.className = classe; if (texte !== undefined) n.textContent = texte; return n; }
+function lire(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }
+function ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+const DUREE = 180, ENCHAINE = 5;
+
+/* ---------- état ---------- */
+const vide = () => ({ phase: 'accueil', pause: false, numero: 0, m: null, decompte: 0, suite: 0, utilises: [], derniereCat: '', gagnants: {}, trouves: 0, cadeaux: 0, attente: [], series: {}, ids: [],
+  stats: { commentaires: 0, propositions: 0, refuses: 0, joueurs: {}, coupures: 0, pic: 0, tard: 0 } });
+const cfg = Object.assign({ difficulte: 0, seuil2: 10, seuil3: 100, cadeaux: {}, bruts: [], test: false }, lire('tlm2_cfg', {}));
+const cleEtat = () => cfg.test ? 'tlm2_test' : 'tlm2_reel';
+let S = Object.assign(vide(), lire(cleEtat(), {}));
+let ids = new Set(S.ids);
+let sale = true, aSauver = false;
+function sauver() { S.ids = [...ids].slice(-1500); ecrire(cleEtat(), S); ecrire('tlm2_cfg', cfg); aSauver = false; }
+const change = () => { sale = true; aSauver = true; };
+
+/* ---------- plein écran sans bandes ---------- */
+function ajuster() {
+  const e = Math.min(innerWidth / 540, innerHeight / 860), w = Math.min(innerWidth / e, 640), h = innerHeight / e, s = $('scene');
+  s.style.width = w + 'px'; s.style.height = h + 'px'; s.style.transform = 'translateX(-50%) scale(' + e + ')';
+  const c = $('confettis'); c.width = w; c.height = h;
+}
+addEventListener('resize', ajuster); ajuster();
+
+/* ---------- moteur sémantique ---------- */
+let D = null, TAB = null, SECOURS = null, courant = null;
+const norm = s => String(s).trim().toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const idsForme = w => { if (!D.formes.hasOwnProperty(w)) return null; const v = D.formes[w]; return Array.isArray(v) ? v : [v]; };
+async function charger() {
+  const [a, b] = await Promise.all([fetch('donnees.json'), fetch('scores.bin')]);
+  if (!a.ok || !b.ok) throw new Error('fichiers introuvables');
+  D = await a.json(); TAB = new Uint8Array(await b.arrayBuffer());
+  if (TAB.length !== D.n * D.secrets.length) throw new Error('scores.bin incomplet');
+}
+async function chargerSecours() {
+  if (SECOURS) return;
+  const r = await fetch('secours.bin'); if (!r.ok) throw new Error('secours.bin introuvable');
+  const t = new Int8Array(await r.arrayBuffer()); if (t.length !== D.n * D.dim) throw new Error('secours.bin incomplet');
+  SECOURS = t;
+}
+const COURBE = [[0, 99], [1, 88], [2, 70], [3, 45], [4, 20]];
+function pourcent(rang) {
+  const x = Math.log10(Math.max(rang, 1)), pts = [...COURBE, [Math.log10(D.n), 0]];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return Math.round(b + (d - b) * (x - a) / (c - a)); }
+  return 0;
+}
+/* calcul sur la tablette pour un mot non préparé */
+function calculer(l) {
+  const n = D.n, dim = D.dim, sc = new Float32Array(n), ref = SECOURS.subarray(l * dim, (l + 1) * dim);
+  for (let i = 0; i < n; i++) {
+    let p = 0, q = 0;
+    for (let k = 0, o = i * dim; k < dim; k++, o++) { const v = SECOURS[o]; p += v * ref[k]; q += v * v; }
+    sc[i] = p / (Math.sqrt(q) || 1);
+  }
+  const ordre = Array.from({ length: n }, (_, i) => i).sort((a, b) => sc[b] - sc[a]), t = new Uint8Array(n);
+  ordre.forEach((i, r) => t[i] = pourcent(r));
+  for (const a of D.ant[l] || []) t[a] = Math.min(t[a], 45);
+  t[l] = 100;
+  return { table: t, ordre };
+}
+function indicesAuto(mot, ordre) {
+  const pre = norm(mot).slice(0, 4), proches = [];
+  for (const i of ordre) { const x = D.lemmes[i]; if (x.length > 2 && !norm(x).includes(pre) && !D.bloc.includes(x)) proches.push(x); if (proches.length > 40) break; }
+  return [[`Le mot compte ${[...mot].length} lettres`, `Une idée voisine, de loin : « ${proches[35]} »`, `Une autre idée : « ${proches[25]} »`],
+    [`Il commence par la lettre ${norm(mot)[0].toUpperCase()}`, `Pensez à « ${proches[9]} » et « ${proches[14]} »`, `Pensez aussi à « ${proches[11]} »`],
+    [`Mots très liés : ${proches.slice(0, 4).join(', ')}`, `Encore plus près : ${proches.slice(4, 8).join(', ')}`]];
+}
+async function preparerCourant() {
+  const m = S.m; if (!m) return (courant = null);
+  if (m.k !== null && D.secrets[m.k] && D.secrets[m.k].m === m.mot) courant = TAB.subarray(m.k * D.n, (m.k + 1) * D.n);
+  else { await chargerSecours(); courant = calculer(m.l).table; }
+}
+function estTrouve(w, mot) {
+  const a = norm(w), b = norm(mot);
+  return a === b || a === b + 's' || a === b + 'x' || (b.endsWith('al') && a === b.slice(0, -2) + 'aux');
+}
+function noter(w) {
+  if (estTrouve(w, S.m.mot)) return 100;
+  const l = idsForme(norm(w)); if (!l) return null;
+  return Math.min(99, Math.max(...l.map(i => courant[i])));
+}
+const temp = p => p === 100 ? ['tr', '🎉'] : p >= 70 ? ['ch', '🥵'] : p >= 40 ? ['ti', '🌡️'] : ['f', '🥶'];
+
+/* ---------- son, voix, confettis ---------- */
+let audio;
+function debloquer() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} }
+addEventListener('pointerdown', debloquer);
+function sonner(notes, pas = .11, vol = .12) {
+  if (!audio) return;
+  notes.forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * pas;
+    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .35);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .4);
+  });
+}
+let dernierDit = '', minVoix = 0, enVoix = null;
+function dire(texte) {
+  dernierDit = texte;
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = enVoix = new SpeechSynthesisUtterance(texte);
+  const v = speechSynthesis.getVoices().filter(x => /^fr/i.test(x.lang));
+  u.voice = v.find(x => /fr[-_]FR/i.test(x.lang)) || v[0] || null; u.lang = 'fr-FR'; u.rate = 1.1; u.volume = .9;
+  speechSynthesis.speak(u);
+}
+const prononcer = n => n.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'un joueur';
+const ctx = $('confettis').getContext('2d');
+let parts = [], anim = 0;
+function confettis(n) {
+  const w = $('confettis').width, h = $('confettis').height;
+  for (let i = 0; i < n; i++) parts.push({ x: Math.random() * w, y: -20 - Math.random() * h * .3, vx: Math.random() * 2 - 1, vy: 2 + Math.random() * 4, vie: 130 + Math.random() * 80, c: ['#2de2ff', '#5a7bff', '#c04dff', '#ff4fd8', '#fff'][i % 5] });
+  if (!anim) anim = requestAnimationFrame(tomber);
+}
+function tomber() {
+  ctx.clearRect(0, 0, $('confettis').width, $('confettis').height);
+  parts = parts.filter(p => p.vie-- > 0);
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .04; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 6, 10); }
+  anim = parts.length ? requestAnimationFrame(tomber) : 0;
+}
+
+/* ---------- manches ---------- */
+const hasard = l => l[Math.floor(Math.random() * l.length)];
+function choisir() {
+  let libres = D.secrets.map((s, k) => k).filter(k => !S.utilises.includes(D.secrets[k].m));
+  if (!libres.length) { S.utilises = []; libres = D.secrets.map((s, k) => k); message('Tous les mots ont été joués : la liste recommence.'); }
+  const d = Number(cfg.difficulte) || hasard([1, 2, 3]);
+  const parD = libres.filter(k => D.secrets[k].d === d); if (parD.length) libres = parD;
+  const cats = [...new Set(libres.map(k => D.secrets[k].c))], autres = cats.filter(c => c !== S.derniereCat);
+  const c = hasard(autres.length ? autres : cats);
+  return hasard(libres.filter(k => D.secrets[k].c === c));
+}
+function nouvelleManche(perso) {
+  const k = perso ? perso.k : choisir(), s = perso ? perso : D.secrets[k];
+  S.m = { k, mot: s.m, l: s.l, c: s.c, d: s.d, i: s.i, ecoule: 0, debut: 0, best: {}, fil: [], dits: {}, pris: [0, 0, 0], indices: [], gagnants: [] };
+  courant = perso && perso.table ? perso.table : TAB.subarray(k * D.n, (k + 1) * D.n);
+  S.utilises.push(s.m); S.derniereCat = s.c; S.numero++;
+  S.phase = 'decompte'; S.pause = false; S.decompte = 3.99; dernierChiffre = 0; fileFil.length = 0;
+  fermerCarte(); $('accueil').classList.remove('on'); $('notif').className = ''; $('notif').textContent = '';
+  change(); sauver();
+}
+let dernierChiffre = 0, dernierTic = performance.now(), depuisTop = 0, vueTop = 0;
+function tic() {
+  const t = performance.now(), dt = Math.min((t - dernierTic) / 1000, 600); dernierTic = t;
+  if (!D || S.pause) return;
+  if (S.phase === 'decompte') {
+    S.decompte -= dt;
+    const c = Math.floor(S.decompte);
+    if (c !== dernierChiffre && S.decompte > 0) { dernierChiffre = c; carte(el('div', 'decompte', c ? String(c) : 'GO !')); sonner([c ? 440 : 880]); }
+    if (S.decompte <= 0) { S.phase = 'jeu'; S.m.debut = Date.now(); fermerCarte(); change(); viderAttente(); }
+  } else if (S.phase === 'jeu') {
+    S.m.ecoule += dt; aSauver = true;
+    if (S.m.ecoule >= DUREE) terminerManche();
+  } else if (S.phase === 'resultat') {
+    S.suite -= dt;
+    if (S.suite <= 0) nouvelleManche();
+  }
+  chrono();
+}
+function chrono() {
+  const r = S.m ? Math.max(0, Math.ceil(DUREE - S.m.ecoule)) : DUREE;
+  $('temps').textContent = Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');
+  $('temps').classList.toggle('urgent', S.phase === 'jeu' && !S.pause && r <= 30);
+  $('barre').firstChild.style.width = 100 * r / DUREE + '%';
+}
+function carte(...e) { const c = $('carte'); c.textContent = ''; c.append(...e); $('modal').classList.add('on'); }
+function fermerCarte() { $('modal').classList.remove('on'); }
+function carteResultat() {
+  const m = S.m, mot = el('div', 'mot', m.mot);
+  if (m.gagnants.length) {
+    const e = [el('div', 'grand', '🎉 TROUVÉ !')];
+    m.gagnants.slice(0, 4).forEach(g => e.push(el('div', 'nom', '@' + g.nom)));
+    e.push(mot, el('div', 'info', 'Trouvé en ' + Math.floor(m.gagnants[0].temps) + ' s · +1 point' + (m.gagnants.length > 1 ? ' chacun' : '')));
+    carte(...e);
+  } else {
+    const e = [el('div', 'grand', '⌛ Temps écoulé'), el('div', 'info', 'Le mot était'), mot];
+    const trois = classementProches().slice(0, 3);
+    if (trois.length) { e.push(el('div', 'info', 'Les 3 plus proches')); trois.forEach(j => e.push(el('div', 'info', '@' + j.nom + ' · ' + j.mot + ' · ' + j.p + ' %'))); }
+    carte(...e);
+  }
+}
+function terminerManche() {
+  if (S.phase !== 'jeu') return;
+  S.phase = 'resultat'; S.suite = ENCHAINE; S.pause = false;
+  carteResultat(); if (!S.m.gagnants.length) sonner([440, 330, 220], .18);
+  change(); sauver();
+}
+let minGagnants = 0;
+function gagner(cle, nom, ts) {
+  const m = S.m;
+  if (m.gagnants.some(g => g.cle === cle)) return;
+  if (S.phase === 'jeu') S.trouves++;
+  m.gagnants.push({ cle, nom, ts, temps: m.ecoule });
+  const g = S.gagnants[cle] || (S.gagnants[cle] = { nom, pts: 0, t: 0 });
+  g.nom = nom; g.pts++; g.t = Math.round(m.ecoule);
+  if (S.phase === 'jeu') { S.phase = 'resultat'; S.suite = ENCHAINE; confettis(130); sonner([523, 659, 784, 1047]); }
+  carteResultat(); change(); sauver();
+  clearTimeout(minGagnants);
+  minGagnants = setTimeout(() => {
+    const n = m.gagnants.slice(0, 4).map(x => prononcer(x.nom));
+    dire(n.length > 1 ? `Bravo à ${n.join(' et ')}, ils ont trouvé le mot ${m.mot} !` : `Bravo à ${n[0]}, il a trouvé le mot ${m.mot} !`);
+  }, 350);
+}
+
+/* ---------- propositions ---------- */
+let decalage = null;
+const fileFil = [];
+function periode(e) {   // vrai si l'événement date d'avant la manche en cours
+  if (!e.ts) return false;
+  const d = Date.now() - e.ts; decalage = decalage === null ? d : Math.min(decalage, d);
+  return e.ts + decalage < S.m.debut - 1500;
+}
+function proposer(e) {
+  S.stats.commentaires++; aSauver = true;
+  const m = S.m;
+  const mot = e.texte.trim().replace(/^[\s"'«»!?.,;:…]+|[\s"'«»!?.,;:…]+$/g, '').toLowerCase();
+  const egalite = S.phase === 'resultat' && m && m.gagnants.length && e.ts && m.gagnants[0].ts === e.ts;
+  if (egalite) { if (estTrouve(mot, m.mot)) gagner(e.cle, e.nom, e.ts); return; }
+  if (S.phase !== 'jeu' || S.pause || !m) return;
+  if (periode(e)) { S.stats.tard++; return; }
+  if (!/^\p{L}{2,25}$/u.test(mot) || D.bloc.includes(mot)) { S.stats.refuses++; return; }
+  const p = noter(mot);
+  if (p === null) { S.stats.refuses++; return; }
+  const dits = m.dits.hasOwnProperty(e.cle) ? m.dits[e.cle] : (m.dits[e.cle] = []), w = norm(mot);
+  if (dits.includes(w)) { S.stats.refuses++; return; }
+  dits.push(w);
+  S.stats.propositions++; S.stats.joueurs[e.cle] = 1;
+  const meilleur = m.best.hasOwnProperty(e.cle) && m.best[e.cle];
+  if (!meilleur || p > meilleur.p) m.best[e.cle] = { nom: e.nom, mot: p === 100 ? m.mot : mot, p, t: m.ecoule };
+  if (p === 100) return gagner(e.cle, e.nom, e.ts);
+  fileFil.push({ nom: e.nom, mot, p }); if (fileFil.length > 40) fileFil.shift();
+  change();
+}
+/* le fil avance assez lentement pour être lisible pendant les rafales */
+setInterval(() => {
+  if (!fileFil.length || !S.m) return;
+  S.m.fil.unshift(fileFil.shift()); S.m.fil.length = Math.min(S.m.fil.length, 5); change(); filNeuf = true;
+}, 280);
+let filNeuf = false;
+const classementProches = () => S.m ? Object.values(S.m.best).sort((a, b) => b.p - a.p || a.t - b.t).slice(0, 10) : [];
+function classementGagnants() {
+  const l = Object.values(S.gagnants).sort((a, b) => b.pts - a.pts);
+  l.forEach((j, i) => j.rang = i && l[i - 1].pts === j.pts ? l[i - 1].rang : i + 1);
+  return l;
+}
+
+/* ---------- cadeaux ---------- */
+const niveauDe = c => (cfg.cadeaux[c.gid] && cfg.cadeaux[c.gid].niveau) || (c.pieces >= cfg.seuil3 ? 3 : c.pieces >= cfg.seuil2 ? 2 : 1);
+function recevoirCadeau(c) {
+  if (!cfg.test) {
+    const f = cfg.cadeaux[c.gid] || (cfg.cadeaux[c.gid] = { niveau: 0 });
+    if (c.cadeau) f.nom = c.cadeau; if (c.pieces) f.pieces = c.pieces;
+    listeCadeaux();
+  }
+  /* séries : on ne compte que l'augmentation du compteur */
+  let n = c.repet || 1;
+  if (c.type === 1 || (c.type === null && c.groupe)) {
+    const k = c.cle + '|' + c.gid + '|' + (c.groupe || ''), avant = S.series[k];
+    const deja = avant && (c.groupe || c.repet >= avant.n) ? avant.n : 0;
+    n = Math.max(0, (c.repet || 1) - deja);
+    if (c.fin && !c.groupe) delete S.series[k]; else S.series[k] = { n: Math.max(deja, c.repet || 1) };
+    const cles = Object.keys(S.series); if (cles.length > 300) delete S.series[cles[0]];
+  }
+  if (!n) return;
+  n = Math.min(n, 5000); S.cadeaux += n;
+  const u = { nom: c.nom, cadeau: c.cadeau || 'Cadeau', img: c.img, pieces: c.pieces, gid: c.gid };
+  if (S.phase === 'jeu' && !S.pause) debloquerIndices(u, n);
+  else { const a = S.attente.find(x => x.nom === u.nom && x.gid === u.gid); if (a) a.n += n; else S.attente.push({ ...u, n }); }
+  change(); sauver();
+}
+function viderAttente() { const a = S.attente; S.attente = []; a.forEach(x => debloquerIndices(x, x.n)); }
+function debloquerIndices(c, n) {
+  const m = S.m, niv = niveauDe(c);
+  while (n > 0 && m.pris[niv - 1] < m.i[niv - 1].length) {
+    const texte = m.i[niv - 1][m.pris[niv - 1]++];
+    m.indices.push({ n: niv, texte }); notifier(c, texte); n--;
+  }
+  if (n > 0) notifier(c, 'Merci ! Tous les indices de ce niveau sont déjà affichés' + (n > 1 ? ' (×' + n + ')' : ''));
+  change();
+}
+const notifs = []; let notifOccupe = false;
+function notifier(c, texte) { notifs.push({ c, texte }); suivanteNotif(); }
+function suivanteNotif() {
+  if (notifOccupe || !notifs.length) return;
+  notifOccupe = true;
+  const { c, texte } = notifs.shift(), z = $('notif'); z.textContent = ''; z.className = '';
+  if (c.img && /^https:\/\//.test(c.img)) { const i = el('img'); i.src = c.img; i.alt = ''; i.onerror = () => i.replaceWith('🎁'); z.append(i); } else z.append('🎁');
+  z.append(el('span', '', '@' + c.nom + ' · ' + c.cadeau + ' → ' + texte));
+  void z.offsetWidth; z.className = 'on'; sonner([660, 990], .09, .08);
+  setTimeout(() => { notifOccupe = false; if (!notifs.length) { z.className = ''; z.textContent = ''; } suivanteNotif(); }, notifs.length > 3 ? 1800 : 4000);
+}
+
+/* ---------- événements : lecture, doublons, file ---------- */
+const nombre = v => v === undefined || v === null || v === '' || isNaN(Number(v)) ? null : Number(v);
+const url1 = i => !i ? null : typeof i === 'string' ? i : (i.giftPictureUrl || i.url_list?.[0] || i.urlList?.[0] || i.url?.[0] || (typeof i.url === 'string' ? i.url : null) || i.urls?.[0] || null);
+function extraire(paquet) {
+  if (!paquet || typeof paquet !== 'object') return [];
+  const liste = Array.isArray(paquet.messages) ? paquet.messages : [paquet], out = [];
+  for (const m of liste) {
+    if (!m) continue;
+    const type = String(m.type || m.event || ''), d = m.data || {}, u = d.user || {};
+    const chat = type === 'WebcastChatMessage' || type === 'chat', don = type === 'WebcastGiftMessage' || type === 'gift';
+    if (!chat && !don) continue;
+    const nom = u.uniqueId || u.displayId || u.unique_id || u.display_id || d.uniqueId || u.nickname;
+    if (typeof nom !== 'string') continue;
+    let ts = nombre(d.common?.createTime ?? d.createTime); if (ts && ts < 1e11) ts *= 1000;
+    const id = d.common?.msgId || d.msgId || m.msgId;
+    const base = { nom, cle: 'u:' + nom.toLowerCase(), ts: ts || null, id: id && id !== '0' ? String(id) : null };
+    if (chat) { const texte = d.comment ?? d.content; if (typeof texte === 'string') out.push({ ...base, genre: 'chat', texte: texte.slice(0, 80) }); continue; }
+    const g = d.giftDetails || d.gift || d.extendedGiftInfo || {};
+    const gid = String(d.giftId ?? g.id ?? d.gift_id ?? g.giftName ?? g.name ?? '?');
+    const groupe = d.groupId ?? d.group_id;
+    out.push({ ...base, genre: 'cadeau', gid, cadeau: g.giftName || g.name || d.giftName || null,
+      pieces: nombre(g.diamondCount ?? g.diamond_count ?? d.diamondCount) || 0,
+      img: url1(g.giftImage) || url1(g.image) || url1(g.icon) || url1(d.giftPictureUrl),
+      repet: nombre(d.repeatCount ?? d.repeat_count) || 1, fin: !!nombre(d.repeatEnd ?? d.repeat_end),
+      type: nombre(g.giftType ?? g.type ?? d.giftType), groupe: groupe && String(groupe) !== '0' ? String(groupe) : null, brut: m });
+  }
+  return out;
+}
+const file = []; let pompe = false; const recents = new Map();
+function doublon(e) {
+  if (e.id) {
+    if (ids.has(e.id)) return true;
+    ids.add(e.id); if (ids.size > 3000) ids.delete(ids.values().next().value);
+    return false;
+  }
+  if (e.genre !== 'chat') return false;
+  const k = e.cle + '\n' + e.texte, t = Date.now(), a = recents.get(k); recents.set(k, t); if (recents.size > 800) recents.clear();
+  return a !== undefined && t - a < 1500;
+}
+function enfiler(evts) {
+  file.push(...evts);
+  S.stats.pic = Math.max(S.stats.pic, file.length);
+  if (!pompe) { pompe = true; setTimeout(traiter, 0); }
+}
+function traiter() {
+  if (!D || (S.m && !courant)) return void setTimeout(traiter, 200);
+  const limite = performance.now() + 12;
+  let i = 0;
+  while (i < file.length && performance.now() < limite) {
+    const e = file[i++];
+    try {
+      if (doublon(e)) continue;
+      if (e.genre === 'chat') proposer(e); else recevoirCadeau(e);
+    } catch (err) { console.error(err); }
+  }
+  file.splice(0, i);
+  if (file.length) setTimeout(traiter, 0); else pompe = false;
+}
+
+/* ---------- affichage ---------- */
+function ligneProp(p) {
+  const [c, ic] = temp(p.p), l = el('div', 'prop');
+  l.append(el('span', 'p', p.nom), el('span', 'm', p.mot), el('span', 't ' + c, ic + ' ' + p.p + ' %'));
+  return l;
+}
+function dessiner() {
+  if (!sale) return; sale = false;
+  const m = S.m;
+  $('numero').textContent = S.pause ? '⏸ PAUSE' : S.numero ? 'Manche ' + S.numero : '\u00a0';
+  $('categorie').textContent = 'Catégorie : ' + (m ? m.c : '—');
+  const z = $('indices'), signe = m ? m.indices.map(i => i.texte).join('|') : '';
+  if (z.dataset.signe !== signe || !z.firstChild) {
+    z.dataset.signe = signe; z.textContent = '';
+    if (m) [...m.indices].sort((a, b) => a.n - b.n).forEach(i => z.append(el('div', 'n' + i.n, i.texte)));
+    if (!signe) z.append(el('p', '', 'Un cadeau débloque un indice pour tout le monde.'));
+    const bloc = $('blocIndices');
+    for (let t = 16; t >= 11; t -= .5) { z.style.fontSize = t + 'px'; if (bloc.scrollHeight <= bloc.clientHeight) break; }
+  }
+  const f = $('fil'); f.textContent = '';
+  if (m) m.fil.forEach(p => f.append(ligneProp(p)));
+  if (filNeuf && f.firstChild) f.firstChild.classList.add('neuf'); filNeuf = false;
+  const t = $('top'); t.textContent = '';
+  const liste = vueTop ? classementGagnants().slice(0, 10) : classementProches();
+  $('titreTop').textContent = vueTop ? 'TOP 10 · GAGNANTS DU LIVE' : 'TOP 10 · LES PLUS PROCHES';
+  for (let i = 0; i < 10; i++) {
+    const j = liste[i], l = el('div', 'rang');
+    l.append(el('b', '', String(j && vueTop ? j.rang : i + 1)), el('span', '', j ? j.nom : '—'));
+    if (j) {
+      if (vueTop) l.append(el('span', 'm', 'dernier : ' + j.t + ' s'), el('em', 'tr', j.pts + ' pt' + (j.pts > 1 ? 's' : '')));
+      else { const [c, ic] = temp(j.p); l.append(el('span', 'm', j.mot), el('em', c, ic + j.p + '%')); }
+    }
+    t.append(l);
+  }
+  statistiques();
+}
+setInterval(() => { tic(); dessiner(); }, 200);
+setInterval(() => { $('top').style.opacity = 0; setTimeout(() => { vueTop ^= 1; sale = true; dessiner(); $('top').style.opacity = 1; }, 350); }, 9000);
+setInterval(() => { if (aSauver) sauver(); }, 1000);
+addEventListener('pagehide', sauver);
+function statistiques() {
+  if (!$('dStats').open) return;
+  const s = S.stats;
+  $('stats').textContent = `${cfg.test ? 'DONNÉES DE TEST\n' : ''}Manches : ${S.numero} · mots trouvés : ${S.trouves}\nCommentaires reçus pendant les manches : ${s.commentaires}\nPropositions valides : ${s.propositions} · refusées : ${s.refuses}\nJoueurs différents : ${Object.keys(s.joueurs).length}\nCadeaux reçus : ${S.cadeaux}\nPic de la file d’attente : ${s.pic} · événements en retard ignorés : ${s.tard}\nCoupures de connexion : ${s.coupures}${s.coupures ? '\n⚠ Des commentaires ou cadeaux envoyés pendant les coupures ont pu être perdus.' : ''}`;
+}
+
+/* ---------- fin du LIVE ---------- */
+function ecranFinal() {
+  const l = classementGagnants(), top = l.slice(0, 3), p = el('div', 'podium');
+  [top[1], top[0], top[2]].forEach((j, i) => {
+    const rang = j ? j.rang : [2, 1, 3][i], m = el('div', 'marche r' + Math.min(rang, 3));
+    if (j) m.append(el('big', '', ['👑', '🥈', '🥉'][Math.min(rang, 3) - 1]), el('div', '', j.rang + (j.rang === 1 ? 'er' : 'e')), el('div', '', j.nom), el('div', '', j.pts + ' pt' + (j.pts > 1 ? 's' : ''))); else m.style.visibility = 'hidden';
+    p.append(m);
+  });
+  const plus = l.filter(j => j.rang <= 3).length - top.length;
+  carte(el('div', 'grand', cfg.test ? 'FIN (TEST)' : 'FIN DU LIVE'), top.length ? p : el('div', 'info', 'Aucun gagnant cette fois'),
+    ...(plus > 0 ? [el('div', 'info', '+ ' + plus + ' autre(s) à égalité sur le podium')] : []),
+    el('div', 'nom', 'Mots trouvés : ' + S.trouves), el('div', 'nom', 'Cadeaux reçus : ' + S.cadeaux), el('div', 'info', 'Merci à tous !'));
+}
+
+/* ---------- connexion Euler Stream (celle validée en LIVE) ---------- */
+let ws = null, essais = 0, minuterie = 0, voulu = false, coupe = false;
+function etat(t, c) { $('etat').textContent = t; $('point').className = c || ''; }
+function recevoir(data) {
+  if (typeof data !== 'string') return etat('Message binaire reçu (format inattendu).', 'att');
+  let evts; try { evts = extraire(JSON.parse(data)); } catch { return; }
+  for (const e of evts) if (e.genre === 'cadeau') { cfg.bruts.push(e.brut); cfg.bruts = cfg.bruts.slice(-25); delete e.brut; aSauver = true; }
+  if (!cfg.test) enfiler(evts);
+}
+function connecter() {
+  clearTimeout(minuterie);
+  const pseudo = lire('tlm_pseudo', ''), cle = lire('tlm_cle', '');
+  if (!pseudo || !cle) return etat('Saisissez le pseudo et la clé.', '');
+  fermerSocket(); voulu = true; etat('Connexion…', 'att');
+  const s = ws = new WebSocket('wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent(pseudo) + '&apiKey=' + encodeURIComponent(cle));
+  s.onopen = () => { etat(coupe ? 'Reconnecté. Les événements pendant la coupure ont pu être perdus.' : 'Connecté.', 'ok'); coupe = false; };
+  s.onmessage = e => { essais = 0; recevoir(e.data); };
+  s.onclose = e => {
+    if (s !== ws) return;
+    ws = null;
+    const fatals = { 4400: 'pseudo ou clé invalide', 4401: 'clé API refusée', 4403: 'accès refusé à ce compte' };
+    if (fatals[e.code]) { voulu = false; return etat('Arrêt : ' + fatals[e.code] + ' (code ' + e.code + ')', ''); }
+    if (!voulu) return etat('Déconnecté', '');
+    if (e.code !== 4404) { coupe = true; S.stats.coupures++; change(); }
+    let delai = Math.min(30, 2 ** Math.min(++essais, 5));
+    if (e.code === 4404) delai = 15; if (e.code === 4429) delai = 60;
+    etat(({ 4404: 'LIVE non détecté', 4429: 'trop de connexions', 4005: 'LIVE terminé' }[e.code] || 'Coupure') + ' (code ' + e.code + ') · nouvel essai dans ' + delai + ' s', 'att');
+    minuterie = setTimeout(connecter, delai * 1000);
+  };
+}
+function fermerSocket() { if (ws) { const s = ws; ws = null; s.close(); } }
+function deconnecter() { voulu = false; clearTimeout(minuterie); fermerSocket(); etat('Déconnecté', ''); }
+function reprendreConnexion() { if (voulu && !ws) { essais = 0; connecter(); } }
+addEventListener('online', reprendreConnexion);
+let verrou = null;
+async function veille() { try { if (navigator.wakeLock) verrou = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { veille(); reprendreConnexion(); tic(); } else sauver(); });
+addEventListener('pointerdown', () => { if (!verrou || verrou.released) veille(); });
+
+/* ---------- mode test ---------- */
+let nTest = Date.now();
+const brutChat = (u, texte, ts = Date.now()) => ({ type: 'WebcastChatMessage', data: { common: { msgId: 'test' + ++nTest, createTime: String(ts) }, user: { uniqueId: u }, comment: texte } });
+const brutCadeau = (u, niveau, repet = 1, o = {}) => ({ type: 'WebcastGiftMessage', data: { common: { msgId: 'test' + ++nTest }, user: { uniqueId: u }, giftId: 'test' + niveau, repeatCount: repet, ...o,
+  giftDetails: { giftName: ['Rose (test)', 'Parfum (test)', 'Lion (test)'][niveau - 1], diamondCount: [1, 20, 500][niveau - 1] } } });
+const joueur = () => 'testeur' + Math.floor(Math.random() * 250);
+function motsEntre(a, b, n) {
+  const out = []; let essais = 0;
+  while (out.length < n && essais++ < 60000) { const i = Math.floor(Math.random() * D.n), p = courant[i]; if (p >= a && p <= b && !estTrouve(D.lemmes[i], S.m.mot)) out.push(D.lemmes[i]); }
+  return out;
+}
+function simuler(quoi) {
+  if (!cfg.test) return;
+  if (!S.m || S.phase !== 'jeu') return message('Démarrez une manche et attendez GO.');
+  const env = l => enfiler(extraire({ messages: l }));
+  const mots = (a, b, n) => env(motsEntre(a, b, n).map(w => brutChat(joueur(), w)));
+  if (quoi === 'froid') mots(5, 39, 1); else if (quoi === 'tiede') mots(40, 69, 1); else if (quoi === 'chaud') mots(70, 98, 1);
+  else if (quoi === 'foule') mots(5, 95, 30);
+  else if (quoi === 'rafale') env(Array.from({ length: 500 }, () => brutChat(joueur(), D.lemmes[Math.floor(Math.random() * D.n)])).filter(x => !estTrouve(x.data.comment, S.m.mot)));
+  else if (quoi === 'bon') env([brutChat(joueur(), S.m.mot)]);
+  else if (quoi === 'duo') { const t = Date.now(); env([brutChat('testeur_A', S.m.mot, t), brutChat('testeur_B', S.m.mot, t)]); }
+  else if (/^g\d$/.test(quoi)) env([brutCadeau(joueur(), Number(quoi[1]))]);
+  else if (quoi === 'serie') { const u = joueur(), g = { groupId: String(++nTest) }; const a = brutCadeau(u, 1, 1, g), b = brutCadeau(u, 1, 3, g), c = brutCadeau(u, 1, 5, { ...g, repeatEnd: 1 }); a.data.giftDetails.giftType = b.data.giftDetails.giftType = c.data.giftDetails.giftType = 1;
+    env([a, b, c, brutCadeau(joueur(), 2), brutCadeau(joueur(), 2), brutCadeau(joueur(), 3)]); }
+  else if (quoi === 'fin') S.m.ecoule = Math.max(S.m.ecoule, 170);
+}
+async function basculer(test) {
+  sauver(); cfg.test = test; ecrire('tlm2_cfg', cfg);
+  S = Object.assign(vide(), lire(cleEtat(), {})); ids = new Set(S.ids); file.length = 0; fileFil.length = 0; notifs.length = 0;
+  await restaurer();
+}
+
+/* ---------- commandes ---------- */
+const panneau = $('panneau');
+function message(t) { $('msg').textContent = t; }
+function ouvrir() { panneau.classList.add('on'); document.body.classList.remove('spectateur'); $('dStats').open && statistiques(); }
+function fermer() { panneau.classList.remove('on'); message(''); }
+$('roue').onclick = () => panneau.classList.contains('on') ? fermer() : ouvrir();
+let appui = 0;
+for (const id of ['entete', 'accueil']) {
+  $(id).addEventListener('pointerdown', e => { if (e.target.tagName !== 'BUTTON') appui = setTimeout(ouvrir, 1000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => $(id).addEventListener(n, () => clearTimeout(appui)));
+}
+addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+function confirmer(b, action) {
+  if (b.dataset.sur) { delete b.dataset.sur; b.textContent = b.dataset.texte; return action(); }
+  b.dataset.sur = '1'; b.dataset.texte = b.textContent; b.textContent = 'Toucher encore pour confirmer';
+  setTimeout(() => { if (b.dataset.sur) { delete b.dataset.sur; b.textContent = b.dataset.texte; } }, 3000);
+}
+function lancerManche() { if (!D) return; nouvelleManche(); fermer(); }
+const actions = {
+  demarrer() { if (S.phase === 'accueil') lancerManche(); else message(S.phase === 'fin' ? 'LIVE terminé : utilisez « Nouveau LIVE ».' : 'Le jeu est déjà lancé.'); },
+  passer(b) { if (S.phase !== 'fin') lancerManche(); },
+  pause() { if (['jeu', 'decompte', 'resultat'].includes(S.phase)) { S.pause = true; change(); sauver(); chrono(); fermer(); } },
+  reprendre() { if (S.pause) { S.pause = false; dernierTic = performance.now(); if (S.phase === 'jeu') viderAttente(); change(); fermer(); } },
+  reveler() { if (S.phase === 'jeu') { terminerManche(); fermer(); } },
+  terminer(b) { confirmer(b, () => { S.phase = 'fin'; S.pause = false; $('accueil').classList.remove('on'); ecranFinal(); confettis(250); sonner([523, 523, 659, 784, 1047], .16); change(); sauver(); fermer(); }); },
+  nouveau(b) { confirmer(b, () => { S = vide(); ids = new Set(); file.length = 0; fileFil.length = 0; notifs.length = 0; courant = null; sauver(); restaurer(); fermer(); }); },
+  async remplacer() {
+    const saisi = $('motPerso').value.trim().toLowerCase(); $('motPerso').value = '';
+    if (!D || S.phase === 'fin') return;
+    if (!/^\p{L}{2,25}$/u.test(saisi)) return message('Un seul mot, sans espace ni tiret.');
+    const k = D.secrets.findIndex(s => norm(s.m) === norm(saisi));
+    let perso;
+    if (k >= 0) perso = { ...D.secrets[k], k };
+    else {
+      const l = idsForme(norm(saisi));
+      if (!l) return message('Mot inconnu du moteur. La manche en cours continue.');
+      const id = l.find(i => D.lemmes[i] === saisi) ?? l.find(i => norm(D.lemmes[i]) === norm(saisi)) ?? l[0];
+      message('Calcul en cours…');
+      try { await chargerSecours(); } catch (e) { return message('Impossible : ' + e.message + '. La manche continue.'); }
+      await new Promise(r => setTimeout(r, 30));
+      const c = calculer(id);
+      perso = { k: null, m: D.lemmes[id], l: id, c: $('catPerso').value, d: 0, i: indicesAuto(D.lemmes[id], c.ordre), table: c.table };
+    }
+    nouvelleManche(perso); fermer();
+  },
+  plein() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); },
+  spectateur() { fermer(); document.body.classList.add('spectateur'); },
+  connecter() {
+    const p = $('pseudo').value.trim().replace(/^@/, ''), c = $('cle').value.trim();
+    if (p) ecrire('tlm_pseudo', p); if (c) ecrire('tlm_cle', c);
+    $('cle').value = ''; majCle(); essais = 0; connecter();
+  },
+  deconnecter,
+  oublier(b) { confirmer(b, () => { deconnecter(); ecrire('tlm_cle', ''); $('cle').value = ''; majCle(); }); },
+  async modeTest() { await basculer(!cfg.test); message(cfg.test ? 'Mode test activé.' : 'Retour au vrai LIVE.'); },
+  razTest(b) { confirmer(b, () => { if (!cfg.test) return; try { localStorage.removeItem('tlm2_test'); } catch {} S = vide(); ids = new Set(); file.length = 0; fileFil.length = 0; notifs.length = 0; courant = null; restaurer(); message('Test remis à zéro.'); }); },
+  rapport() {
+    const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg.bruts, null, 1)], { type: 'application/json' })); a.download = 'rapport-cadeaux.json'; a.click();
+    message(cfg.bruts.length + ' message(s) de cadeau dans le rapport.');
+  }
+};
+panneau.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a) actions[b.dataset.a](b); else if (b.dataset.s) simuler(b.dataset.s);
+});
+$('lancer').onclick = () => { debloquer(); lancerManche(); };
+function listeCadeaux() {
+  const z = $('listeCadeaux'); if (z.contains(document.activeElement)) return; z.textContent = '';
+  for (const [gid, f] of Object.entries(cfg.cadeaux)) {
+    const l = el('div', 'cad'), s = el('select');
+    [['0', 'Selon la valeur'], ['1', 'Petit indice'], ['2', 'Indice moyen'], ['3', 'Gros indice']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.append(o); });
+    s.value = String(f.niveau || 0);
+    s.onchange = () => { f.niveau = Number(s.value); ecrire('tlm2_cfg', cfg); };
+    l.append(el('span', '', (f.nom || 'Cadeau ' + gid) + ' · ' + (f.pieces || '?') + ' pièce(s)'), s); z.append(l);
+  }
+}
+for (const k of ['seuil2', 'seuil3']) { $(k).value = cfg[k]; $(k).onchange = () => { const n = Number($(k).value); if (n >= 2) { cfg[k] = n; ecrire('tlm2_cfg', cfg); } else $(k).value = cfg[k]; }; }
+$('difficulte').value = cfg.difficulte; $('difficulte').onchange = () => { cfg.difficulte = Number($('difficulte').value); ecrire('tlm2_cfg', cfg); };
+function majCle() { $('cle').placeholder = lire('tlm_cle', '') ? 'Clé enregistrée ✓' : 'Collez la clé ici'; }
+
+/* ---------- démarrage ---------- */
+async function restaurer() {
+  document.body.classList.toggle('test', cfg.test);
+  fermerCarte(); $('notif').className = ''; $('notif').textContent = ''; courant = null; sale = true;
+  if (S.m) { try { await preparerCourant(); } catch (e) { message('Manche perdue : ' + e.message); S.m = null; S.phase = 'accueil'; } }
+  $('accueil').classList.toggle('on', S.phase === 'accueil');
+  /* après un rechargement, la partie attend en pause */
+  if (S.phase === 'jeu' || S.phase === 'decompte') { S.pause = true; message('Partie restaurée, en pause. Touchez « Reprendre ».'); ouvrir(); }
+  else if (S.phase === 'resultat') carteResultat();
+  else if (S.phase === 'fin') ecranFinal();
+  dernierTic = performance.now(); chrono(); dessiner();
+}
+$('pseudo').value = lire('tlm_pseudo', ''); majCle(); listeCadeaux();
+$('accueil').classList.add('on');
+charger().then(async () => {
+  for (const c of [...new Set(D.secrets.map(s => s.c))].sort()) $('catPerso').append(el('option', '', c));
+  $('lancer').disabled = false; $('lancer').textContent = 'Lancer le jeu';
+  await restaurer();
+}).catch(e => { $('lancer').textContent = 'Erreur de chargement'; $('bientot').textContent = 'Vérifiez les fichiers : ' + e.message; });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (lire('tlm_cle', '') && lire('tlm_pseudo', '')) connecter(); else { ouvrir(); $('dCo').open = true; }
+</script>
+</body>
+</html>
